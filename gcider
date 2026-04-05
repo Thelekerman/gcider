@@ -143,9 +143,15 @@ mkdir -p "$CONFIG_DIR"
 [[ -f "$CONFIG_FILE" ]] || touch "$CONFIG_FILE"
 
 case "${1:-}" in
-  add)    shift; cmd_add "$@";    exit $? ;;
-  list)         config_list;      exit $? ;;
-  remove) shift; cmd_remove "$@"; exit $? ;;
+  org)
+    shift
+    case "${1:-}" in
+      add)    shift; cmd_add "$@";    exit $? ;;
+      list)         config_list;      exit $? ;;
+      remove) shift; cmd_remove "$@"; exit $? ;;
+      *)      echo "Usage: gcider org <add|list|remove>" >&2; exit 1 ;;
+    esac
+    ;;
   "")     exec git ;;
 esac
 

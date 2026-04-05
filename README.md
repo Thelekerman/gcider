@@ -1,6 +1,6 @@
 # gcider
 
-A transparent git wrapper that automatically uses the correct SSH identity key per GitHub/GitLab organization. No more `eval $(ssh-agent)` or manual `ssh-add` before every push.
+A transparent git wrapper that automatically uses the correct SSH identity key per git organization. No more `eval $(ssh-agent)` or manual `ssh-add` before every push.
 
 ## Overview
 
@@ -33,12 +33,12 @@ gcider is a drop-in replacement for `git`. Every git command works as normal —
 ### Register an org
 
 ```bash
-gcider add <org> <path-to-ssh-key>
+gcider org add <org> <path-to-ssh-key>
 
 # Examples:
-gcider add work-org ~/.ssh/id_ed25519_work
-gcider add personal ~/.ssh/id_ed25519_personal
-gcider add client-org ~/.ssh/id_ed25519_client
+gcider org add work-org ~/.ssh/id_ed25519_work
+gcider org add personal ~/.ssh/id_ed25519_personal
+gcider org add client-org ~/.ssh/id_ed25519_client
 ```
 
 Org names support letters, numbers, hyphens, and underscores.
@@ -46,7 +46,7 @@ Org names support letters, numbers, hyphens, and underscores.
 ### List configured orgs
 
 ```bash
-gcider list
+gcider org list
 # work-org → /home/user/.ssh/id_ed25519_work
 # personal → /home/user/.ssh/id_ed25519_personal
 ```
@@ -54,7 +54,7 @@ gcider list
 ### Remove an org
 
 ```bash
-gcider remove work-org
+gcider org remove work-org
 ```
 
 ### Clone a repo
