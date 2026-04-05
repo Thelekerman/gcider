@@ -80,6 +80,7 @@ teardown() {
 
 @test "extract_org_from_url parses hyphenated org name" {
   run extract_org_from_url "git@github.com:my-org/repo.git"
+  [ "$status" -eq 0 ]
   [ "$output" = "my-org" ]
 }
 
