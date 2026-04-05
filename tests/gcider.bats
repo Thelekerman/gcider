@@ -180,7 +180,7 @@ teardown() {
   local fake_git="$TMPDIR/git"
   printf '#!/bin/bash\necho "GIT_SSH_COMMAND=$GIT_SSH_COMMAND"\n' > "$fake_git"
   chmod +x "$fake_git"
-  run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider clone git@github.com:myorg/repo.git
+  run env PATH="$TMPDIR:$PATH" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" /opt/gcider/gcider clone git@github.com:myorg/repo.git
   [ "$status" -eq 0 ]
   [[ "$output" == *"IdentitiesOnly=yes"* ]]
   [[ "$output" == *"$key"* ]]
@@ -190,7 +190,7 @@ teardown() {
   local fake_git="$TMPDIR/git"
   printf '#!/bin/bash\necho "GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-unset}"\n' > "$fake_git"
   chmod +x "$fake_git"
-  run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider clone https://github.com/myorg/repo.git
+  run env PATH="$TMPDIR:$PATH" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" /opt/gcider/gcider clone https://github.com/myorg/repo.git
   [ "$status" -eq 0 ]
   [[ "$output" == *"unset"* ]]
 }
@@ -199,7 +199,7 @@ teardown() {
   local fake_git="$TMPDIR/git"
   printf '#!/bin/bash\necho "GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-unset}"\n' > "$fake_git"
   chmod +x "$fake_git"
-  run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider status
+  run env PATH="$TMPDIR:$PATH" XDG_CONFIG_HOME="$XDG_CONFIG_HOME" /opt/gcider/gcider status
   [ "$status" -eq 0 ]
   [[ "$output" == *"unset"* ]]
 }
