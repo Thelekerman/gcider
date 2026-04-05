@@ -57,6 +57,25 @@ extract_org_from_url() {
   fi
 }
 
+# ---- Remote detection ----
+
+get_remote_url() {
+  local remote="$1"
+  git remote get-url "$remote" 2>/dev/null
+}
+
+detect_remote_name() {
+  local args=("$@")
+  local known_remotes
+  mapfile -t known_remotes < <(git remote 2>/dev/null)
+  for arg in "${args[@]}"; do
+    for remote in "${known_remotes[@]}"; do
+      [[ "$arg" == "$remote" ]] && echo "$remote" && return
+    done
+  done
+  echo "origin"
+}
+
 # ---- Management subcommands ----
 
 cmd_add() {

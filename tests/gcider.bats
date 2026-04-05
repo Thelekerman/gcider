@@ -155,3 +155,31 @@ teardown() {
   run config_list
   [ "$output" = "No orgs configured." ]
 }
+
+@test "detect_remote_name defaults to origin" {
+  local git_dir="$TMPDIR/repo"
+  mkdir "$git_dir"
+  git -C "$git_dir" init -q
+  git -C "$git_dir" remote add origin git@github.com:org/repo.git
+  run bash -c "cd '$git_dir' && source /opt/gcider/gcider --source-only && detect_remote_name"
+  [ "$output" = "origin" ]
+}
+
+@test "detect_remote_name detects explicit remote in args" {
+  local git_dir="$TMPDIR/repo"
+  mkdir "$git_dir"
+  git -C "$git_dir" init -q
+  git -C "$git_dir" remote add origin git@github.com:org/repo.git
+  git -C "$git_dir" remote add upstream git@github.com:other/repo.git
+  run bash -c "cd '$git_dir' && source /opt/gcider/gcider --source-only && detect_remote_name upstream main"
+  [ "$output" = "upstream" ]
+}
+
+@test "detect_remote_name falls back to origin when arg is not a remote" {
+  local git_dir="$TMPDIR/repo"
+  mkdir "$git_dir"
+  git -C "$git_dir" init -q
+  git -C "$git_dir" remote add origin git@github.com:org/repo.git
+  run bash -c "cd '$git_dir' && source /opt/gcider/gcider --source-only && detect_remote_name main"
+  [ "$output" = "origin" ]
+}
