@@ -42,8 +42,8 @@ config_list() {
 
 validate_org_name() {
   local org="$1"
-  if [[ ! "$org" =~ ^[a-zA-Z0-9_.-]+$ ]]; then
-    echo "Error: org name '$org' contains invalid characters. Use only letters, numbers, hyphens, underscores, and dots." >&2
+  if [[ ! "$org" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+    echo "Error: org name '$org' contains invalid characters. Use only letters, numbers, hyphens, and underscores." >&2
     return 1
   fi
 }
@@ -126,6 +126,7 @@ REMOTE_COMMANDS=(clone push pull fetch ls-remote)
 
 prompt_setup() {
   local org="$1"
+  validate_org_name "$org" || { echo "Cannot register org '$org': invalid name." >&2; exit 1; }
   echo "Org '$org' not found in config."
   read -r -p "Provide the identity file path: " key_path
   key_path="${key_path/#\~/$HOME}"
@@ -154,6 +155,10 @@ GIT_CMD="$1"
 # Determine remote URL
 remote_url=""
 if [[ "$GIT_CMD" == "clone" ]]; then
+  # NOTE: This picks the first non-flag argument as the URL.
+  # Value-taking flags like '-b main' or '--branch main' that appear
+  # before the URL will cause 'main' to be mistaken for the URL.
+  # Workaround: always put the URL before branch flags.
   for arg in "${@:2}"; do
     [[ "$arg" != -* ]] && remote_url="$arg" && break
   done
@@ -186,5 +191,5 @@ if [[ -z "$key_path" ]]; then
   fi
 fi
 
-export GIT_SSH_COMMAND="ssh -i ${key_path} -o IdentitiesOnly=yes"
+export GIT_SSH_COMMAND="ssh -i '${key_path}' -o IdentitiesOnly=yes"
 exec git "$@"
