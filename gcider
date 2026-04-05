@@ -121,3 +121,70 @@ CONFIG_FILE="$CONFIG_DIR/config"
 
 # Remote-touching commands that trigger interactive setup
 REMOTE_COMMANDS=(clone push pull fetch ls-remote)
+
+# ---- Interactive setup ----
+
+prompt_setup() {
+  local org="$1"
+  echo "Org '$org' not found in config."
+  read -r -p "Provide the identity file path: " key_path
+  key_path="${key_path/#\~/$HOME}"
+  if [[ ! -f "$key_path" ]]; then
+    echo "Error: key file not found: $key_path" >&2
+    exit 1
+  fi
+  config_set "$org" "$key_path"
+  echo "Saved: $org → $key_path"
+}
+
+# ---- Main ----
+
+mkdir -p "$CONFIG_DIR"
+[[ -f "$CONFIG_FILE" ]] || touch "$CONFIG_FILE"
+
+case "${1:-}" in
+  add)    shift; cmd_add "$@";    exit $? ;;
+  list)         config_list;      exit $? ;;
+  remove) shift; cmd_remove "$@"; exit $? ;;
+  "")     exec git ;;
+esac
+
+GIT_CMD="$1"
+
+# Determine remote URL
+remote_url=""
+if [[ "$GIT_CMD" == "clone" ]]; then
+  for arg in "${@:2}"; do
+    [[ "$arg" != -* ]] && remote_url="$arg" && break
+  done
+else
+  remote_name=$(detect_remote_name "${@:2}")
+  remote_url=$(get_remote_url "$remote_name")
+fi
+
+# Extract org from SSH URL
+org=$(extract_org_from_url "$remote_url")
+
+if [[ -z "$org" ]]; then
+  exec git "$@"
+fi
+
+# Look up key
+key_path=$(config_get "$org")
+
+if [[ -z "$key_path" ]]; then
+  is_remote_cmd=false
+  for cmd in "${REMOTE_COMMANDS[@]}"; do
+    [[ "$GIT_CMD" == "$cmd" ]] && is_remote_cmd=true && break
+  done
+
+  if $is_remote_cmd; then
+    prompt_setup "$org"
+    key_path=$(config_get "$org")
+  else
+    exec git "$@"
+  fi
+fi
+
+export GIT_SSH_COMMAND="ssh -i ${key_path} -o IdentitiesOnly=yes"
+exec git "$@"

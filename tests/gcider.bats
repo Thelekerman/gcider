@@ -183,3 +183,32 @@ teardown() {
   run bash -c "cd '$git_dir' && source /opt/gcider/gcider --source-only && detect_remote_name main"
   [ "$output" = "origin" ]
 }
+
+@test "gcider clone injects GIT_SSH_COMMAND when org is known" {
+  local key="$TMPDIR/id_ed25519"
+  touch "$key"
+  echo "myorg=$key" >> "$CONFIG_FILE"
+  # Use a fake git that prints GIT_SSH_COMMAND instead of cloning
+  local fake_git="$TMPDIR/git"
+  printf '#!/bin/bash\necho "GIT_SSH_COMMAND=$GIT_SSH_COMMAND"\n' > "$fake_git"
+  chmod +x "$fake_git"
+  run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider clone git@github.com:myorg/repo.git
+  [[ "$output" == *"IdentitiesOnly=yes"* ]]
+  [[ "$output" == *"$key"* ]]
+}
+
+@test "gcider passes through non-SSH URLs without injection" {
+  local fake_git="$TMPDIR/git"
+  printf '#!/bin/bash\necho "GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-unset}"\n' > "$fake_git"
+  chmod +x "$fake_git"
+  run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider clone https://github.com/myorg/repo.git
+  [[ "$output" == *"unset"* ]]
+}
+
+@test "gcider passes through non-remote commands without injection" {
+  local fake_git="$TMPDIR/git"
+  printf '#!/bin/bash\necho "GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-unset}"\n' > "$fake_git"
+  chmod +x "$fake_git"
+  run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider status
+  [[ "$output" == *"unset"* ]]
+}
