@@ -71,3 +71,29 @@ teardown() {
   [ "$status" -eq 0 ]
   [ "$output" = "No orgs configured." ]
 }
+
+@test "extract_org_from_url parses standard SSH URL" {
+  run extract_org_from_url "git@github.com:myorg/repo.git"
+  [ "$status" -eq 0 ]
+  [ "$output" = "myorg" ]
+}
+
+@test "extract_org_from_url parses hyphenated org name" {
+  run extract_org_from_url "git@github.com:my-org/repo.git"
+  [ "$output" = "my-org" ]
+}
+
+@test "extract_org_from_url returns empty for HTTPS URL" {
+  run extract_org_from_url "https://github.com/myorg/repo.git"
+  [ "$output" = "" ]
+}
+
+@test "extract_org_from_url returns empty for empty input" {
+  run extract_org_from_url ""
+  [ "$output" = "" ]
+}
+
+@test "extract_org_from_url works with gitlab" {
+  run extract_org_from_url "git@gitlab.com:mygroup/repo.git"
+  [ "$output" = "mygroup" ]
+}
