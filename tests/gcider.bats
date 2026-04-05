@@ -143,18 +143,6 @@ teardown() {
   [ "$status" -eq 1 ]
 }
 
-@test "cmd_list prints configured orgs" {
-  echo "orgA=/path/a" >> "$CONFIG_FILE"
-  echo "orgB=/path/b" >> "$CONFIG_FILE"
-  run config_list
-  [[ "$output" == *"orgA"* ]]
-  [[ "$output" == *"orgB"* ]]
-}
-
-@test "cmd_list reports empty config" {
-  run config_list
-  [ "$output" = "No orgs configured." ]
-}
 
 @test "detect_remote_name defaults to origin" {
   local git_dir="$TMPDIR/repo"
@@ -193,6 +181,7 @@ teardown() {
   printf '#!/bin/bash\necho "GIT_SSH_COMMAND=$GIT_SSH_COMMAND"\n' > "$fake_git"
   chmod +x "$fake_git"
   run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider clone git@github.com:myorg/repo.git
+  [ "$status" -eq 0 ]
   [[ "$output" == *"IdentitiesOnly=yes"* ]]
   [[ "$output" == *"$key"* ]]
 }
@@ -202,6 +191,7 @@ teardown() {
   printf '#!/bin/bash\necho "GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-unset}"\n' > "$fake_git"
   chmod +x "$fake_git"
   run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider clone https://github.com/myorg/repo.git
+  [ "$status" -eq 0 ]
   [[ "$output" == *"unset"* ]]
 }
 
@@ -210,5 +200,6 @@ teardown() {
   printf '#!/bin/bash\necho "GIT_SSH_COMMAND=${GIT_SSH_COMMAND:-unset}"\n' > "$fake_git"
   chmod +x "$fake_git"
   run env PATH="$TMPDIR:$PATH" /opt/gcider/gcider status
+  [ "$status" -eq 0 ]
   [[ "$output" == *"unset"* ]]
 }

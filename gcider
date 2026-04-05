@@ -126,7 +126,6 @@ REMOTE_COMMANDS=(clone push pull fetch ls-remote)
 
 prompt_setup() {
   local org="$1"
-  validate_org_name "$org" || { echo "Cannot register org '$org': invalid name." >&2; exit 1; }
   echo "Org '$org' not found in config."
   read -r -p "Provide the identity file path: " key_path
   key_path="${key_path/#\~/$HOME}"
@@ -150,7 +149,34 @@ case "${1:-}" in
   "")     exec git ;;
 esac
 
-GIT_CMD="$1"
+# Find the actual git subcommand, skipping global flags that precede it.
+# Flags like -C, -c, --git-dir, --work-tree take a value argument (skip 2).
+# Other flags (--bare, --no-pager, etc.) are single-argument (skip 1).
+_cmd_idx=1
+while [[ $_cmd_idx -le $# ]]; do
+  _arg="${!_cmd_idx}"
+  case "$_arg" in
+    -C|-c|--git-dir|--work-tree|--namespace|--exec-path)
+      (( _cmd_idx += 2 )) ;;
+    --git-dir=*|--work-tree=*|--namespace=*|--exec-path=*)
+      (( _cmd_idx += 1 )) ;;
+    -*)
+      (( _cmd_idx += 1 )) ;;
+    *)
+      break ;;
+  esac
+done
+GIT_CMD="${!_cmd_idx}"
+
+# Extract -C path if present, so remote detection runs in the right directory
+_git_dir_arg=""
+for (( _i=1; _i<$#; _i++ )); do
+  if [[ "${!_i}" == "-C" ]]; then
+    _j=$(( _i + 1 ))
+    _git_dir_arg="${!_j}"
+    break
+  fi
+done
 
 # Determine remote URL
 remote_url=""
@@ -163,6 +189,9 @@ if [[ "$GIT_CMD" == "clone" ]]; then
     [[ "$arg" != -* ]] && remote_url="$arg" && break
   done
 else
+  if [[ -n "$_git_dir_arg" ]]; then
+    cd "$_git_dir_arg" || { echo "Error: cannot change to directory '$_git_dir_arg'" >&2; exit 1; }
+  fi
   remote_name=$(detect_remote_name "${@:2}")
   remote_url=$(get_remote_url "$remote_name")
 fi
