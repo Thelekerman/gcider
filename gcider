@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
 
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gcider"
-CONFIG_FILE="$CONFIG_DIR/config"
-
-# Remote-touching commands that trigger interactive setup
-REMOTE_COMMANDS=(clone push pull fetch ls-remote)
-
 # ---- Config helpers ----
 
 config_get() {
@@ -17,7 +11,11 @@ config_set() {
   local org="$1" key_path="$2"
   local tmp
   tmp=$(grep -v "^${org}=" "$CONFIG_FILE" 2>/dev/null || true)
-  printf '%s\n' "$tmp" > "$CONFIG_FILE"
+  if [[ -n "$tmp" ]]; then
+    printf '%s\n' "$tmp" > "$CONFIG_FILE"
+  else
+    > "$CONFIG_FILE"
+  fi
   echo "${org}=${key_path}" >> "$CONFIG_FILE"
 }
 
@@ -25,7 +23,11 @@ config_remove() {
   local org="$1"
   local tmp
   tmp=$(grep -v "^${org}=" "$CONFIG_FILE" 2>/dev/null || true)
-  printf '%s\n' "$tmp" > "$CONFIG_FILE"
+  if [[ -n "$tmp" ]]; then
+    printf '%s\n' "$tmp" > "$CONFIG_FILE"
+  else
+    > "$CONFIG_FILE"
+  fi
 }
 
 config_list() {
@@ -38,5 +40,20 @@ config_list() {
   done
 }
 
+validate_org_name() {
+  local org="$1"
+  if [[ ! "$org" =~ ^[a-zA-Z0-9_.-]+$ ]]; then
+    echo "Error: org name '$org' contains invalid characters. Use only letters, numbers, hyphens, underscores, and dots." >&2
+    return 1
+  fi
+}
+
 # Allow sourcing functions for testing without executing main logic
 [[ "${1:-}" == "--source-only" ]] && return 0
+
+# ---- Runtime variables (not set during test sourcing) ----
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gcider"
+CONFIG_FILE="$CONFIG_DIR/config"
+
+# Remote-touching commands that trigger interactive setup
+REMOTE_COMMANDS=(clone push pull fetch ls-remote)

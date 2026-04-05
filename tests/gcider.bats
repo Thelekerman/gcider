@@ -56,3 +56,18 @@ teardown() {
   run config_get "my-org"
   [ "$output" = "/home/user/.ssh/id_ed25519" ]
 }
+
+@test "config_list prints configured orgs" {
+  echo "orgA=/path/a" >> "$CONFIG_FILE"
+  echo "orgB=/path/b" >> "$CONFIG_FILE"
+  run config_list
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"orgA"* ]]
+  [[ "$output" == *"orgB"* ]]
+}
+
+@test "config_list reports empty config" {
+  run config_list
+  [ "$status" -eq 0 ]
+  [ "$output" = "No orgs configured." ]
+}
