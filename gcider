@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gcider"
+CONFIG_FILE="$CONFIG_DIR/config"
+
+# Remote-touching commands that trigger interactive setup
+REMOTE_COMMANDS=(clone push pull fetch ls-remote)
+
+# ---- Config helpers ----
+
+config_get() {
+  local org="$1"
+  grep "^${org}=" "$CONFIG_FILE" 2>/dev/null | cut -d= -f2-
+}
+
+config_set() {
+  local org="$1" key_path="$2"
+  local tmp
+  tmp=$(grep -v "^${org}=" "$CONFIG_FILE" 2>/dev/null || true)
+  printf '%s\n' "$tmp" > "$CONFIG_FILE"
+  echo "${org}=${key_path}" >> "$CONFIG_FILE"
+}
+
+config_remove() {
+  local org="$1"
+  local tmp
+  tmp=$(grep -v "^${org}=" "$CONFIG_FILE" 2>/dev/null || true)
+  printf '%s\n' "$tmp" > "$CONFIG_FILE"
+}
+
+config_list() {
+  if [[ ! -s "$CONFIG_FILE" ]]; then
+    echo "No orgs configured."
+    return
+  fi
+  grep -v '^#' "$CONFIG_FILE" | grep '=' | while IFS='=' read -r org key; do
+    printf '%s → %s\n' "$org" "$key"
+  done
+}
+
+# Allow sourcing functions for testing without executing main logic
+[[ "${1:-}" == "--source-only" ]] && return 0
