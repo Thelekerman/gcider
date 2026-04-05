@@ -98,3 +98,60 @@ teardown() {
   run extract_org_from_url "git@gitlab.com:mygroup/repo.git"
   [ "$output" = "mygroup" ]
 }
+
+@test "cmd_add saves org and key to config" {
+  local key="$TMPDIR/fake_key"
+  touch "$key"
+  run cmd_add "myorg" "$key"
+  [ "$status" -eq 0 ]
+  run config_get "myorg"
+  [ "$output" = "$key" ]
+}
+
+@test "cmd_add expands tilde in key path" {
+  local key="$HOME/.ssh/fake_key"
+  mkdir -p "$HOME/.ssh"
+  touch "$key"
+  run cmd_add "myorg" "~/.ssh/fake_key"
+  [ "$status" -eq 0 ]
+  run config_get "myorg"
+  [ "$output" = "$key" ]
+}
+
+@test "cmd_add fails if key file does not exist" {
+  run cmd_add "myorg" "/nonexistent/key"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"not found"* ]]
+}
+
+@test "cmd_add fails with missing arguments" {
+  run cmd_add
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Usage"* ]]
+}
+
+@test "cmd_remove deletes an existing org" {
+  echo "myorg=/some/key" >> "$CONFIG_FILE"
+  run cmd_remove "myorg"
+  [ "$status" -eq 0 ]
+  run config_get "myorg"
+  [ "$output" = "" ]
+}
+
+@test "cmd_remove fails for unknown org" {
+  run cmd_remove "unknownorg"
+  [ "$status" -eq 1 ]
+}
+
+@test "cmd_list prints configured orgs" {
+  echo "orgA=/path/a" >> "$CONFIG_FILE"
+  echo "orgB=/path/b" >> "$CONFIG_FILE"
+  run config_list
+  [[ "$output" == *"orgA"* ]]
+  [[ "$output" == *"orgB"* ]]
+}
+
+@test "cmd_list reports empty config" {
+  run config_list
+  [ "$output" = "No orgs configured." ]
+}

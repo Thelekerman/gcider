@@ -57,6 +57,42 @@ extract_org_from_url() {
   fi
 }
 
+# ---- Management subcommands ----
+
+cmd_add() {
+  local org="$1" key_path="$2"
+  if [[ -z "$org" || -z "$key_path" ]]; then
+    echo "Usage: gcider add <org> <key-path>" >&2
+    return 1
+  fi
+  validate_org_name "$org" || return 1
+  key_path="${key_path/#\~/$HOME}"
+  if [[ ! -f "$key_path" ]]; then
+    echo "Error: key file not found: $key_path" >&2
+    return 1
+  fi
+  if [[ -n "$(config_get "$org")" ]]; then
+    read -r -p "Org '$org' already configured. Overwrite? [y/N] " confirm
+    [[ "$confirm" =~ ^[Yy]$ ]] || return 0
+  fi
+  config_set "$org" "$key_path"
+  echo "Saved: $org → $key_path"
+}
+
+cmd_remove() {
+  local org="$1"
+  if [[ -z "$org" ]]; then
+    echo "Usage: gcider remove <org>" >&2
+    return 1
+  fi
+  if [[ -z "$(config_get "$org")" ]]; then
+    echo "Org '$org' not found in config." >&2
+    return 1
+  fi
+  config_remove "$org"
+  echo "Removed: $org"
+}
+
 # Allow sourcing functions for testing without executing main logic
 [[ "${1:-}" == "--source-only" ]] && return 0
 
